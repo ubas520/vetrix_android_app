@@ -12,6 +12,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         flash('error','Please complete the pet, date/time, and reason before submitting.');
         redirect_to('client/appointments.php');
     }
+    $requestedTimestamp=is_string($requested) ? strtotime($requested) : false;
+    if($requestedTimestamp===false || $requestedTimestamp<=time()){
+        flash('error','Choose a future date and time. The selected appointment time has already passed or is invalid.');
+        redirect_to('client/appointments.php');
+    }
     $own=$conn->prepare("SELECT COUNT(*) c FROM pets WHERE id=? AND owner_id=? AND verification_status='approved'");
     $own->bind_param("ii",$pet_id,$uid);
     $own->execute();
@@ -79,7 +84,7 @@ $completed=$conn->query("SELECT COUNT(*) c FROM appointments WHERE owner_id=$uid
                 <?php endwhile;?>
             </select>
             <label>2. Preferred date and time</label>
-            <input class="form-control" type="datetime-local" name="requested_date" required>
+            <input class="form-control" type="datetime-local" name="requested_date" min="<?=e(date('Y-m-d\TH:i', (int)(floor(time()/60)+1)*60))?>" required>
             <label>3. What is the reason?</label>
             <textarea class="form-control" name="reason" placeholder="Example: My dog is not eating, needs vaccine, follow-up checkup..." rows="4" required></textarea>
             <button class="btn btn-primary w-100 rounded-pill friendly-submit">Send Appointment Request</button>

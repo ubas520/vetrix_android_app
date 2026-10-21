@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -67,6 +67,23 @@ export default function AppointmentsScreen({ navigation, route }) {
   const selectedApprovedPet = approvedPets.find((pet) => String(pet.id) === String(selectedPetId));
   const petId = selectedPetId === 'All' || !selectedApprovedPet ? approvedPets[0]?.id : selectedPetId;
 
+  useEffect(() => {
+    if (!formOpen) return undefined;
+    const validateSchedule = () => {
+      const errors = validateAppointmentStep({ preferredDate, preferredTime }, 1);
+      setFieldErrors((current) => {
+        const dateError = errors.preferredDate || '';
+        const timeError = errors.preferredTime || '';
+        if (current.preferredDate === dateError && current.preferredTime === timeError) return current;
+        return { ...current, preferredDate: dateError, preferredTime: timeError };
+      });
+    };
+    validateSchedule();
+    // Recheck while the form is open: a valid time can pass before submission.
+    const interval = setInterval(validateSchedule, 1000);
+    return () => clearInterval(interval);
+  }, [formOpen, preferredDate, preferredTime]);
+
   const counts = useMemo(() => {
     const next = { All: appointments.length, Approved: 0, Pending: 0, Completed: 0, Cancelled: 0 };
     appointments.forEach((appointment) => {
@@ -87,7 +104,8 @@ export default function AppointmentsScreen({ navigation, route }) {
 
     if (!pet || Object.keys(nextErrors).length) {
       setFieldErrors(nextErrors);
-      setError('Please complete pet, service, date, time, and concern.');
+      setError(nextErrors.preferredDate || nextErrors.preferredTime || 'Please complete pet, service, date, time, and concern.');
+      if (nextErrors.preferredDate || nextErrors.preferredTime) setFormStep(1);
       return;
     }
 
@@ -392,6 +410,16 @@ function validateAppointmentStep(values, step) {
       const selected = new Date(`${values.preferredDate}T23:59:59`);
       if (Number.isNaN(selected.getTime())) errors.preferredDate = 'Choose a valid date.';
       else if (selected < new Date()) errors.preferredDate = 'Choose today or a future date.';
+    }
+    if (values.preferredTime && !/^(0?[1-9]|1[0-2]):[0-5]\d\s*(AM|PM)$/i.test(values.preferredTime.trim())) {
+      errors.preferredTime = 'Choose a valid time.';
+    }
+    if (values.preferredDate && values.preferredTime && !errors.preferredDate && !errors.preferredTime) {
+      const requested = new Date(buildRequestedDateTime(values.preferredDate.trim(), values.preferredTime.trim()));
+      if (Number.isNaN(requested.getTime())) errors.preferredDate = 'Choose a valid date.';
+      else if (requested.getTime() <= Date.now()) {
+        errors.preferredTime = 'This time has already passed. Choose a future date and time.';
+      }
     }
   }
 
