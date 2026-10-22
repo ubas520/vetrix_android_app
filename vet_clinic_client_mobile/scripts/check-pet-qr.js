@@ -15,7 +15,10 @@ const fixture = {
   profile: user,
   pets: [pet, { ...pet, id: 2, name: 'Mochi' }, { ...pet, id: 3, name: 'Luna', status: 'Pending' }, { ...pet, id: 4, name: 'Milo' }],
   qr_tokens: [{ pet_id: 1, token: 'ROLO-QR-TEST' }, { pet_id: 2, token: 'MOCHI+A & /?=' }],
-  appointments: [], medicalRecords: [], vaccinationRecords: [], notifications: [], products: [],
+  appointments: [], medicalRecords: [], vaccinationRecords: [
+    { id: 1, petId: 1, vaccineName: 'Rabies test record', dateGiven: '2026-01-10', nextDueDate: '2027-01-10', vetName: 'Dr. Test' },
+    { id: 2, petId: 2, vaccineName: 'Other pet vaccine', dateGiven: '2026-02-10' },
+  ], notifications: [], products: [],
 };
 
 async function main() {
@@ -54,7 +57,7 @@ async function main() {
     await page.getByRole('button', { name: /QR Pet Retrieval/ }).click();
 
     async function decode(name, token) {
-      const qr = page.getByTestId('pet-retrieval-qr');
+      const qr = page.getByTestId('pet-retrieval-qr').filter({ visible: true });
       await qr.waitFor({ state: 'visible' });
       const png = PNG.sync.read(await qr.screenshot({ path: path.join(outputDir, name + '-code.png') }));
       const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
@@ -72,7 +75,7 @@ async function main() {
     await page.screenshot({ path: path.join(outputDir, 'retrieval-phone.png'), fullPage: true });
     await page.getByText('Mochi', { exact: true }).first().click();
     await decode('mochi-phone', 'MOCHI+A & /?=');
-    await page.getByText('Luna', { exact: true }).first().click();
+    await page.getByText('Luna', { exact: true }).filter({ visible: true }).first().click();
     await page.getByText('QR unavailable', { exact: true }).waitFor();
     assert.equal(await page.getByTestId('pet-retrieval-qr').count(), 0, 'pending pet has no QR');
     assert.equal(await page.getByRole('button', { name: 'Open web record', exact: true }).count(), 0);
@@ -89,6 +92,24 @@ async function main() {
     await page.getByRole('button', { name: 'View Profile', exact: true }).first().click();
     await decode('pet-details-narrow', 'ROLO-QR-TEST');
     await page.screenshot({ path: path.join(outputDir, 'pet-details-phone.png'), fullPage: true });
+    await page.getByRole('button', { name: 'View digital pet passport', exact: true }).click();
+    await page.getByText('VETRIX / DIGITAL PET PASSPORT', { exact: true }).waitFor();
+    await decode('passport-narrow', 'ROLO-QR-TEST');
+    await page.getByText('Rabies test record', { exact: true }).filter({ visible: true }).waitFor();
+    assert.equal(await page.getByText('Other pet vaccine', { exact: true }).count(), 0, 'passport only shows selected pet vaccinations');
+    assert.equal(await page.getByRole('button', { name: 'Share passport link', exact: true }).count(), 1);
+    const passportWidth = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+    assert.ok(passportWidth.scroll <= passportWidth.width + 1, 'passport fits a narrow phone');
+    await page.screenshot({ path: path.join(outputDir, 'passport-phone.png'), fullPage: true });
+    await page.getByLabel('Go back', { exact: true }).filter({ visible: true }).click();
+    await page.getByLabel('Go back', { exact: true }).filter({ visible: true }).click();
+    await page.getByRole('tab', { name: 'More', exact: true }).click();
+    await page.getByRole('button', { name: /QR Pet Retrieval/ }).click();
+    await page.getByText('Luna', { exact: true }).filter({ visible: true }).first().click();
+    await page.getByRole('button', { name: 'View digital pet passport', exact: true }).click();
+    await page.getByText('Your passport QR becomes available after clinic approval.', { exact: true }).waitFor();
+    assert.equal(await page.getByTestId('pet-retrieval-qr').count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Share passport link', exact: true }).count(), 0);
     assert.deepEqual(errors, [], 'no browser runtime errors');
     console.log('Passed: camera-decodable QRs on both screens, pet switching, encoded web addresses, pending/no-token states, and narrow phone layout.');
   } finally {

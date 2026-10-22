@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AppCard from '../components/AppCard';
+import AppButton from '../components/AppButton';
 import EmptyState from '../components/EmptyState';
 import PetAvatar from '../components/PetAvatar';
 import PetQRCode from '../components/PetQRCode';
@@ -58,6 +59,8 @@ export default function PetDetailsScreen({ navigation, route }) {
             <StatusBadge status={pet.status} label={getPetStatusLabel(pet.status)} />
           </View>
         </View>
+
+        <AppButton title="View digital pet passport" onPress={() => navigation.navigate('PetPassport', { petId: pet.id })} style={styles.card} />
 
         {!isApproved ? (
           <AppCard style={[styles.card, { backgroundColor: themeColors.surfaceAlt }]}> 

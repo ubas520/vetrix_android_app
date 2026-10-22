@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import AppCard from '../components/AppCard';
+import AppButton from '../components/AppButton';
 import EmptyState from '../components/EmptyState';
 import PetAvatar from '../components/PetAvatar';
 import PetQRCode from '../components/PetQRCode';
@@ -59,6 +60,7 @@ export default function QRScreen({ navigation }) {
           {isActive ? <Text style={[styles.note, { color: colors.muted }]}>Clinic staff can sign in to the web app to view the protected record.</Text> : null}
         </AppCard> : <EmptyState icon="pets" title="No pets yet" message="Add a pet and wait for clinic approval to receive its QR code." />}
 
+        {activePet ? <AppButton title="View digital pet passport" onPress={() => navigation.navigate('PetPassport', { petId: activePet.id })} style={styles.stepsCard} /> : null}
         <AppCard style={styles.stepsCard}>
           <Text style={[styles.sectionTitle, { color: colors.ink }]}>How this QR works</Text>
           <Step number="1" title="Scan the QR code" text="Point a phone camera at the code and tap the link." />

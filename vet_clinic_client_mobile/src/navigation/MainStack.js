@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import ChatScreen from '../screens/ChatScreen';
 import ClinicDirectionsScreen from '../screens/ClinicDirectionsScreen';
 import PetDetailsScreen from '../screens/PetDetailsScreen';
+import PetPassportScreen from '../screens/PetPassportScreen';
 import PetEditRequestDetailsScreen from '../screens/PetEditRequestDetailsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ProductCatalogScreen from '../screens/ProductCatalogScreen';
@@ -24,6 +25,7 @@ export default function MainStack() {
       <Stack.Screen name="Chat" component={ChatScreen} />
       <Stack.Screen name="ClinicDirections" component={ClinicDirectionsScreen} />
       <Stack.Screen name="PetDetails" component={PetDetailsScreen} />
+      <Stack.Screen name="PetPassport" component={PetPassportScreen} />
       <Stack.Screen name="PetEditRequestDetails" component={PetEditRequestDetailsScreen} />
       <Stack.Screen name="ProductCatalog" component={ProductCatalogScreen} />
       <Stack.Screen name="ProductCheckout" component={ProductCheckoutScreen} />
