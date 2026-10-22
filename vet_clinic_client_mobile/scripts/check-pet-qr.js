@@ -9,13 +9,16 @@ const jsQR = require('jsqr');
 
 const exportDir = path.resolve('.expo-export-check/pet-qr');
 const outputDir = path.resolve('.visual-check/pet-qr');
-const user = { id: 9001, name: 'QR Test Owner', email: 'qr-test@example.test' };
-const pet = { id: 1, name: 'Rolo', species: 'Dog', breed: 'Mixed', status: 'Approved', weight: '8 kg' };
+const user = { id: 9001, name: 'QR Test Owner', email: 'qr-test@example.test', phone: '09123456789' };
+const pet = { id: 1, ownerId: 9001, name: 'Rolo', species: 'Dog', breed: 'Mixed', status: 'Approved', weight: '8 kg', birthDate: '2023-01-10', gender: 'Male', color: 'Brown and white', notes: 'Approach gently' };
 const fixture = {
   profile: user,
   pets: [pet, { ...pet, id: 2, name: 'Mochi' }, { ...pet, id: 3, name: 'Luna', status: 'Pending' }, { ...pet, id: 4, name: 'Milo' }],
   qr_tokens: [{ pet_id: 1, token: 'ROLO-QR-TEST' }, { pet_id: 2, token: 'MOCHI+A & /?=' }],
-  appointments: [], medicalRecords: [], vaccinationRecords: [
+  appointments: [], medicalRecords: [
+    { id: 1, petId: 1, recordDate: '2026-01-10', diagnosis: 'Passport test diagnosis', treatment: 'Clinic treatment example', prescription: 'Historical prescription example', vetName: 'Dr. Test' },
+    { id: 2, petId: 2, recordDate: '2026-01-11', diagnosis: 'Other pet diagnosis' },
+  ], vaccinationRecords: [
     { id: 1, petId: 1, vaccineName: 'Rabies test record', dateGiven: '2026-01-10', nextDueDate: '2027-01-10', vetName: 'Dr. Test' },
     { id: 2, petId: 2, vaccineName: 'Other pet vaccine', dateGiven: '2026-02-10' },
   ], notifications: [], products: [],
@@ -98,8 +101,14 @@ async function main() {
     await page.getByText('Rabies test record', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.getByText('Other pet vaccine', { exact: true }).count(), 0, 'passport only shows selected pet vaccinations');
     assert.equal(await page.getByRole('button', { name: 'Share passport link', exact: true }).count(), 1);
+    await page.getByText('09123456789', { exact: true }).filter({ visible: true }).waitFor();
+    await page.getByText('Passport test diagnosis', { exact: true }).filter({ visible: true }).waitFor();
+    await page.getByText('Historical prescription example', { exact: true }).filter({ visible: true }).waitFor();
+    await page.getByText('Not recorded — confirm with the clinic', { exact: true }).filter({ visible: true }).waitFor();
+    assert.equal(await page.getByText('Other pet diagnosis', { exact: true }).filter({ visible: true }).count(), 0);
     const passportWidth = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
     assert.ok(passportWidth.scroll <= passportWidth.width + 1, 'passport fits a narrow phone');
+    await page.getByText('VETRIX / DIGITAL PET PASSPORT', { exact: true }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(outputDir, 'passport-phone.png'), fullPage: true });
     await page.getByLabel('Go back', { exact: true }).filter({ visible: true }).click();
     await page.getByLabel('Go back', { exact: true }).filter({ visible: true }).click();

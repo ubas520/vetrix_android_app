@@ -19,13 +19,18 @@ import { buildPetRetrievalUrl } from '../utils/petQr';
 
 export default function PetPassportScreen({ navigation, route }) {
   const { colors } = useTheme();
-  const { pets, vaccinationRecords } = useClientData();
+  const { pets, profile, medicalRecords, vaccinationRecords } = useClientData();
   const refreshControl = useClientRefreshControl();
   const [shareError, setShareError] = useState('');
+  const [showAllRecords, setShowAllRecords] = useState(false);
   const pet = pets.find((item) => String(item.id) === String(route.params?.petId));
   const vaccines = vaccinationRecords.filter((item) => String(item.petId) === String(pet?.id))
     .sort((a, b) => String(b.dateGiven).localeCompare(String(a.dateGiven)));
   const url = pet?.status === 'Approved' ? buildPetRetrievalUrl(pet.qrToken) : '';
+  const records = medicalRecords.filter((item) => String(item.petId) === String(pet?.id))
+    .sort((a, b) => String(b.recordDate).localeCompare(String(a.recordDate)));
+  const owner = profile && String(profile.id) === String(pet?.ownerId) ? profile : null;
+  const visibleRecords = showAllRecords ? records : records.slice(0, 3);
 
   async function sharePassport() {
     setShareError('');
@@ -58,13 +63,45 @@ export default function PetPassportScreen({ navigation, route }) {
                 <StatusBadge status={pet.status} label={getPetStatusLabel(pet.status)} />
               </View>
             </View>
-            <Field label="Pet ID" value={`VETRIX-${pet.id}`} />
-            <Field label="Date of birth" value={pet.birthDate ? formatDate(pet.birthDate) : ''} />
-            <Field label="Age" value={pet.age} />
-            <Field label="Sex" value={pet.gender} />
-            <Field label="Color / markings" value={pet.color} />
-            <Field label="Weight" value={pet.weight} />
-            <Field label="Registered" value={pet.registeredDate ? formatDate(pet.registeredDate) : ''} />
+            <View style={[styles.idStrip, { backgroundColor: colors.primarySoft }]}>
+              <Text selectable style={[styles.value, { color: colors.primaryDark }]}>Pet ID · VETRIX-{pet.id}</Text>
+            </View>
+            <View style={styles.grid}>
+              <Field compact label="Species" value={pet.species} />
+              <Field compact label="Breed" value={pet.breed} />
+              <Field compact label="Date of birth" value={pet.birthDate ? formatDate(pet.birthDate) : ''} />
+              <Field compact label="Age" value={pet.age} />
+              <Field compact label="Sex" value={pet.gender} />
+              <Field compact label="Recorded weight" value={pet.weight} />
+              <Field compact label="Color / markings" value={pet.color} />
+              <Field compact label="Registered" value={pet.registeredDate ? formatDate(pet.registeredDate) : ''} />
+            </View>
+            {pet.verificationNotes ? <Field label="Clinic verification note" value={pet.verificationNotes} /> : null}
+          </AppCard>
+          <AppCard style={styles.card}>
+            <Text style={[styles.heading, { color: colors.ink }]}>Health overview</Text>
+            <View style={styles.grid}>
+              <Field compact label="Medical records" value={String(records.length)} />
+              <Field compact label="Vaccine entries" value={String(vaccines.length)} />
+            </View>
+            <Field label="Latest recorded visit" value={records[0]?.recordDate ? formatDate(records[0].recordDate) : 'No dated visit recorded'} />
+            {records[0]?.vetName ? <Field label="Attending veterinarian" value={records[0].vetName} /> : null}
+            <Text style={[styles.hint, { color: colors.muted }]}>Based on saved clinic records. Vaccine entries are historical doses, not a measure of current protection.</Text>
+          </AppCard>
+          <AppCard style={styles.card}>
+            <Text style={[styles.heading, { color: colors.ink }]}>Care information</Text>
+            <View style={[styles.careNote, { backgroundColor: colors.cream }]}>
+              <Field label="Allergies" value={pet.allergies || 'Not recorded — confirm with the clinic'} />
+              <Field label="Emergency notes" value={pet.criticalNotes || 'No emergency information recorded'} />
+            </View>
+            <Field label="Behavior and daily care" value={pet.notes || 'No care instructions recorded'} />
+          </AppCard>
+          <AppCard style={styles.card}>
+            <Text style={[styles.heading, { color: colors.ink }]}>Owner contact</Text>
+            <Field label="Registered owner" value={owner?.name} />
+            <Field label="Contact number" value={owner?.phone} />
+            <Field label="Email" value={owner?.email} />
+            <Text style={[styles.hint, { color: colors.muted }]}>Keep your contact details current in your account profile. Sharing the passport sends only the protected record link.</Text>
           </AppCard>
           <AppCard style={styles.card}>
             <Text style={[styles.heading, { color: colors.ink }]}>Passport QR</Text>
@@ -77,13 +114,8 @@ export default function PetPassportScreen({ navigation, route }) {
             </> : <Text style={[styles.text, { color: colors.muted }]}>{pet.status === 'Approved' ? 'This pet has no active QR code. Contact the clinic to activate one.' : 'Your passport QR becomes available after clinic approval.'}</Text>}
           </AppCard>
           <AppCard style={styles.card}>
-            <Text style={[styles.heading, { color: colors.ink }]}>Care information</Text>
-            <Field label="Allergies" value={pet.allergies || 'None reported'} />
-            <Field label="Emergency notes" value={pet.criticalNotes || 'None recorded'} />
-            <Field label="Behavior and care" value={pet.notes || 'None recorded'} />
-          </AppCard>
-          <AppCard style={styles.card}>
             <Text style={[styles.heading, { color: colors.ink }]}>Vaccination history</Text>
+            <Text style={[styles.text, { color: colors.muted }]}>Newest doses first. Due-date labels apply to each recorded dose; ask the clinic to confirm the current schedule.</Text>
             {vaccines.length ? vaccines.map((vaccine) => <View key={vaccine.id} style={[styles.vaccine, { borderTopColor: colors.line }]}>
               <Text style={[styles.heading, { color: colors.ink }]}>{vaccine.vaccineName}</Text>
               <StatusBadge status={getVaccineStatus(vaccine.nextDueDate)} />
@@ -92,6 +124,20 @@ export default function PetPassportScreen({ navigation, route }) {
               <Field label="Veterinarian" value={vaccine.vetName} />
             </View>) : <Text style={[styles.text, { color: colors.muted }]}>No clinic-added vaccination records yet.</Text>}
           </AppCard>
+          <AppCard style={styles.card}>
+            <Text style={[styles.heading, { color: colors.ink }]}>Medical history</Text>
+            {visibleRecords.length ? visibleRecords.map((record) => <View key={record.id} style={[styles.vaccine, { borderTopColor: colors.line }]}>
+              <Text style={[styles.heading, { color: colors.ink }]}>{record.recordDate ? formatDate(record.recordDate) : 'Visit date not recorded'}</Text>
+              <Field label="Veterinarian" value={record.vetName} />
+              <Field label="Reason for visit / symptoms" value={record.consultation} />
+              <Field label="Diagnosis" value={record.diagnosis} />
+              <Field label="Treatment" value={record.treatment} />
+              <Field label="Prescription" value={record.prescription} />
+              <Field label="Clinic notes" value={record.vetRemarks} />
+            </View>) : <Text style={[styles.text, { color: colors.muted }]}>No clinic-added medical records yet.</Text>}
+            {records.length > 3 ? <AppButton variant="outline" title={showAllRecords ? 'Show recent visits' : `View all ${records.length} visits`} onPress={() => setShowAllRecords(!showAllRecords)} /> : null}
+            {records.length ? <Text style={[styles.hint, { color: colors.muted }]}>Treatments and prescriptions describe past visits. They are not instructions to restart medication.</Text> : null}
+          </AppCard>
           <Text style={[styles.text, { color: colors.muted }]}>This digital passport summarizes your Vetrix records. It is not an official travel or health certificate. Pull down to refresh clinic updates.</Text>
         </>}
       </ScrollView>
@@ -99,11 +145,11 @@ export default function PetPassportScreen({ navigation, route }) {
   );
 }
 
-function Field({ label, value }) {
+function Field({ label, value, compact = false }) {
   const { colors } = useTheme();
-  return <View style={styles.field}>
+  return <View style={[styles.field, compact && styles.compactField, compact && { backgroundColor: colors.surfaceAlt }]}>
     <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
-    <Text style={[styles.value, { color: colors.ink }]}>{value || 'Not recorded'}</Text>
+    <Text selectable style={[styles.value, { color: colors.ink }]}>{value || 'Not recorded'}</Text>
   </View>;
 }
 
@@ -118,6 +164,11 @@ const styles = StyleSheet.create({
   heading: { fontSize: 16, fontFamily: 'Manrope_800ExtraBold', marginBottom: spacing.sm },
   text: { fontSize: 13, lineHeight: 20 },
   field: { marginTop: spacing.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  compactField: { flexBasis: '45%', flexGrow: 1, minWidth: 100, padding: spacing.sm, borderRadius: spacing.radiusSm },
+  idStrip: { padding: spacing.sm, borderRadius: spacing.radiusSm, marginBottom: spacing.xs },
+  careNote: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, borderRadius: spacing.radiusSm },
+  hint: { fontSize: 12, lineHeight: 18, marginTop: spacing.md },
   label: { fontSize: 12, fontFamily: 'Manrope_700Bold' },
   value: { fontSize: 14, lineHeight: 21, fontFamily: 'Manrope_700Bold' },
   qr: { alignItems: 'center', marginVertical: spacing.sm },
