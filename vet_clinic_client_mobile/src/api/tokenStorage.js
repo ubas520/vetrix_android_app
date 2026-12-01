@@ -1,15 +1,27 @@
 import * as SecureStore from 'expo-secure-store';
 
 const AUTH_TOKEN_KEY = 'vetrix.auth.token';
+const biometricOptions = {
+  keychainService: 'vetrix.biometric.session',
+  requireAuthentication: true,
+  authenticationPrompt: 'Unlock Vetrix',
+};
 
-export function getStoredToken() {
-  return SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+export function supportsBiometricUnlock() {
+  return SecureStore.canUseBiometricAuthentication?.() === true;
 }
 
-export function setStoredToken(token) {
-  return SecureStore.setItemAsync(AUTH_TOKEN_KEY, token);
+export async function getStoredToken() {
+  const existing = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+  return existing ?? SecureStore.getItemAsync(AUTH_TOKEN_KEY, biometricOptions);
 }
 
-export function clearStoredToken() {
-  return SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+export async function setStoredToken(token, biometricUnlock) {
+  await clearStoredToken();
+  await SecureStore.setItemAsync(AUTH_TOKEN_KEY, token, biometricUnlock ? biometricOptions : {});
+}
+
+export async function clearStoredToken() {
+  await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY, biometricOptions);
 }

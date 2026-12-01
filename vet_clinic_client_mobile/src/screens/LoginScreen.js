@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getScreenFieldErrors, isConnectionError } from '../api/errors';
+import { supportsBiometricUnlock } from '../api/tokenStorage';
 import { appImages } from '../assets/images';
 import AppIcon from '../components/AppIcon';
 import FormInput from '../components/FormInput';
@@ -15,6 +16,8 @@ export default function LoginScreen({ navigation, route }) {
   const { login } = useAuth();
   const { colors, isNightMode } = useTheme();
   const screenBackground = isNightMode ? colors.background : '#FFFFFF';
+  const [biometricsAvailable] = useState(supportsBiometricUnlock);
+  const [biometricUnlock, setBiometricUnlock] = useState(false);
   const [email, setEmail] = useState(route?.params?.email || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +36,7 @@ export default function LoginScreen({ navigation, route }) {
 
     setSubmitting(true);
     try {
-      await login({ email: email.trim().toLowerCase(), password });
+      await login({ email: email.trim().toLowerCase(), password, biometricUnlock });
     } catch (error) {
       setErrors(getScreenFieldErrors(error));
       setGeneralError(error);
@@ -105,6 +108,12 @@ export default function LoginScreen({ navigation, route }) {
             }
           />
 
+          {biometricsAvailable && (
+            <View style={styles.unlockRow}>
+              <Text style={{ color: colors.ink }}>Require biometric unlock on launch</Text>
+              <Switch accessibilityLabel="Require biometric unlock on launch" disabled={submitting} value={biometricUnlock} onValueChange={setBiometricUnlock} />
+            </View>
+          )}
           <Pressable accessibilityRole="button" disabled={submitting} onPress={() => navigation.navigate('ForgotPassword', { email })} style={styles.forgot}><Text style={[styles.forgotText, { color: colors.primary }]}>Forgot password?</Text></Pressable>
           <Pressable
             accessibilityRole="button"
@@ -153,6 +162,7 @@ const styles = StyleSheet.create({
   errorBox: { borderWidth: 1, borderRadius: 11, padding: spacing.sm, marginBottom: spacing.sm },
   errorText: { fontSize: 13, lineHeight: 18, fontFamily: 'Manrope_700Bold' },
   field: { marginTop: spacing.sm },
+  unlockRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
   forgot: { alignSelf: 'flex-end', paddingVertical: spacing.sm },
   forgotText: { fontSize: 13, fontFamily: 'Manrope_700Bold' },
   loginButton: { width: '100%', minHeight: 48, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },

@@ -55,12 +55,12 @@ export function AuthProvider({ children }) {
     };
   }, [applyClient]);
 
-  const login = useCallback(async ({ email, password }) => {
+  const login = useCallback(async ({ email, password, biometricUnlock }) => {
     setRestoreError(null);
     const session = await loginClient({ email, password });
 
     try {
-      await setStoredToken(session.token);
+      await setStoredToken(session.token, biometricUnlock);
     } catch (error) {
       setApiToken(session.token);
       await revokeCurrentToken().catch(() => null);

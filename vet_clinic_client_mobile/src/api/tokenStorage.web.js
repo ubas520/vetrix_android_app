@@ -17,3 +17,7 @@ export async function setStoredToken(token) {
 export async function clearStoredToken() {
   getSessionStorage()?.removeItem(AUTH_TOKEN_KEY);
 }
+
+export function supportsBiometricUnlock() {
+  return false;
+}
