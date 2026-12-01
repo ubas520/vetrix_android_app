@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { changeBiometricUnlock, isBiometricUnlockEnabled, supportsBiometricUnlock } from '../api/tokenStorage';
 import { appImages } from '../assets/images';
 import AppCard from '../components/AppCard';
 import AppIcon from '../components/AppIcon';
@@ -28,6 +29,35 @@ export default function SettingsScreen({ navigation }) {
   const profile = client || serverProfile || {};
   const approvedPets = pets.filter((pet) => pet.status === 'Approved').length;
   const pendingAppointments = appointments.filter((item) => item.status === 'Pending').length;
+
+  const [biometricsAvailable] = useState(supportsBiometricUnlock);
+  const [unlockEnabled, setUnlockEnabled] = useState(null);
+  const [savingUnlock, setSavingUnlock] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (biometricsAvailable) {
+      isBiometricUnlockEnabled().then((enabled) => {
+        if (active) setUnlockEnabled(enabled);
+      }).catch(() => {
+        if (active) showToast('Could not read your fingerprint setting.');
+      });
+    }
+    return () => { active = false; };
+  }, [biometricsAvailable, showToast]);
+
+  const updateUnlock = async (enabled) => {
+    if (savingUnlock || unlockEnabled === null) return;
+    setSavingUnlock(true);
+    try {
+      await changeBiometricUnlock(enabled);
+      setUnlockEnabled(enabled);
+    } catch {
+      showToast('Fingerprint setting could not be changed. Please try again.');
+    } finally {
+      setSavingUnlock(false);
+    }
+  };
 
   const handleLogout = () => {
     showAppAlert('Logout', 'Do you want to leave the client mobile app?', [
@@ -68,6 +98,9 @@ export default function SettingsScreen({ navigation }) {
 
         <AppCard style={styles.card}>
           <Text style={[styles.sectionTitle, { color: colors.ink }]}>Preferences</Text>
+          {biometricsAvailable && (
+            <PreferenceRow icon="profile" label="Fingerprint unlock" note="Use your device biometrics when opening Vetrix" value={unlockEnabled === true} disabled={savingUnlock || unlockEnabled === null} onValueChange={updateUnlock} />
+          )}
           <PreferenceRow icon="night" label="Night Mode" note="Use darker colors in the app" value={isNightMode} onValueChange={setNightMode} />
           <PreferenceRow icon="alerts" label="Clinic Notifications" note={`${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}`} value={clinicNotifications} onValueChange={setClinicNotifications} />
           <PreferenceRow icon="appointment" label="Pet Reminders" note={`${approvedPets} approved pet${approvedPets === 1 ? '' : 's'}, ${pendingAppointments} pending visit${pendingAppointments === 1 ? '' : 's'}`} value={petReminders} onValueChange={setPetReminders} />
@@ -92,13 +125,13 @@ function InfoRow({ label, value }) {
   return <View style={[styles.infoRow, { borderTopColor: colors.lineNeutral }]}><Text style={[styles.infoLabel, { color: colors.muted }]}>{label}</Text><Text style={[styles.infoValue, { color: colors.ink }]}>{value}</Text></View>;
 }
 
-function PreferenceRow({ icon, label, note, value, onValueChange }) {
+function PreferenceRow({ icon, label, note, value, disabled, onValueChange }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.preference, { borderTopColor: colors.lineNeutral }]}>
       <View style={[styles.preferenceIcon, { backgroundColor: colors.primarySoft }]}><AppIcon name={icon} color={colors.primaryDark} size={18} /></View>
       <View style={styles.preferenceCopy}><Text style={[styles.preferenceLabel, { color: colors.ink }]}>{label}</Text><Text style={[styles.preferenceNote, { color: colors.muted }]}>{note}</Text></View>
-      <Switch trackColor={{ false: colors.lineStrong, true: colors.primaryMuted }} thumbColor={value ? colors.primary : colors.surface} value={value} onValueChange={onValueChange} />
+      <Switch accessibilityLabel={label} disabled={disabled} trackColor={{ false: colors.lineStrong, true: colors.primaryMuted }} thumbColor={value ? colors.primary : colors.surface} value={value} onValueChange={onValueChange} />
     </View>
   );
 }

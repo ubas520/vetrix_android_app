@@ -21,3 +21,11 @@ export async function clearStoredToken() {
 export function supportsBiometricUnlock() {
   return false;
 }
+
+export async function isBiometricUnlockEnabled() {
+  return false;
+}
+
+export async function changeBiometricUnlock() {
+  throw new Error('Biometric unlock requires a mobile device.');
+}
