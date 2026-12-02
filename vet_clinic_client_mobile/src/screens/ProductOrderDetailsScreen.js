@@ -7,6 +7,7 @@ import { buildWebsiteUrl } from '../api/config';
 import { cancelProductOrder, submitOrderProof } from '../api/clientApi';
 import AppButton from '../components/AppButton';
 import AppCard from '../components/AppCard';
+import OrderReceipt from '../components/OrderReceipt';
 import FormInput from '../components/FormInput';
 import StackHeader from '../components/StackHeader';
 import { useClientData } from '../context/ClientDataContext';
@@ -66,7 +67,7 @@ export default function ProductOrderDetailsScreen({ navigation, route }) {
         {order.notes ? <Text style={[styles.copy, { color: colors.muted }]}>Your note: {order.notes}</Text> : null}
         {order.staff_note ? <Text style={[styles.copy, { color: colors.ink }]}>Staff note: {order.staff_note}</Text> : null}
       </AppCard>
-      {order.status === 'completed' ? <AppCard style={styles.card}>
+      {order.status === 'completed' && receipt?.lines?.length ? <OrderReceipt orderId={order.id} receipt={receipt} /> : order.status === 'completed' ? <AppCard style={styles.card}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>Payment receipt</Text>
         {receipt ? <>
           <Text selectable style={[styles.name, { color: colors.primaryDark }]}>{receipt.receipt_number || `POS transaction #${receipt.id}`}</Text>
