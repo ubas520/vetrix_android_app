@@ -52,6 +52,7 @@ export default function ProductOrderDetailsScreen({ navigation, route }) {
   const open = order && ['placed', 'ready'].includes(order.status);
   const acceptsProof = open && ['gcash', 'bank'].includes(order.payment_method) && ['pending', 'rejected'].includes(order.payment_status);
   const recipient = order?.payment_recipient;
+  const receipt = order?.receipt;
   const provider = recipient?.provider || (order?.payment_method === 'bank' ? 'Bank transfer' : 'GCash');
   const validReference = (order?.payment_method === 'bank' ? /^[A-Za-z0-9]{6,40}$/ : /^\d{10,20}$/).test(reference.replace(/[\s-]/g, ''));
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} enabled={Platform.OS !== 'web'}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
@@ -65,6 +66,16 @@ export default function ProductOrderDetailsScreen({ navigation, route }) {
         {order.notes ? <Text style={[styles.copy, { color: colors.muted }]}>Your note: {order.notes}</Text> : null}
         {order.staff_note ? <Text style={[styles.copy, { color: colors.ink }]}>Staff note: {order.staff_note}</Text> : null}
       </AppCard>
+      {order.status === 'completed' ? <AppCard style={styles.card}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>Payment receipt</Text>
+        {receipt ? <>
+          <Text selectable style={[styles.name, { color: colors.primaryDark }]}>{receipt.receipt_number || `POS transaction #${receipt.id}`}</Text>
+          <Text style={[styles.copy, { color: colors.muted }]}>{receipt.transaction_date}{'\n'}Paid by {order.payment_method === 'clinic' ? 'cash' : provider}</Text>
+          {receipt.items.map((item, index) => <Text key={index} style={[styles.copy, { color: colors.ink }]}>{item.item_name}{'\n'}{item.quantity} × {money(item.unit_price)} = {money(item.line_total)}</Text>)}
+          <Text style={[styles.title, { color: colors.ink }]}>Total paid {money(receipt.total_amount)}</Text>
+          {receipt.cash_received != null ? <Text style={[styles.copy, { color: colors.ink }]}>Cash received {money(receipt.cash_received)}{'\n'}Change {money(receipt.change)}</Text> : null}
+        </> : <Text style={[styles.copy, { color: colors.muted }]}>The receipt is unavailable. Contact the clinic with order #{order.id} for a copy.</Text>}
+      </AppCard> : null}
       {acceptsProof ? <AppCard style={styles.card}>
         <Text style={[styles.title, { color: colors.ink }]}>Pay with {provider}</Text>
         <Text selectable style={[styles.name, { color: colors.primaryDark }]}>{recipient?.account_name || order.gcash_name}{ '\n' }{recipient?.account_number || order.gcash_number}</Text>
